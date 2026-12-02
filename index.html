@@ -5,49 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ReLU Playground</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Build a piecewise-linear target, fit it by hand with a small ReLU network, then watch gradient descent take over.">
+<meta name="description" content="Shape some noisy data, fit it by hand with a small ReLU network, then watch gradient descent take over.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Nunito+Sans:wght@400;600;700;800&display=swap">
 <style>
-/* Layout: chart stage on the left (fit chart on top, contributions + loss below), control rail on the right; one column under 1000px. */
+/* Layout: plain title, then chart stage on the left (fit chart, optimizer, contributions + loss) and the control rail on the right; one column under 1000px.
+   Palette borrowed from dev-ved30.github.io: parchment, warm browns, orange/magenta accents, purple links. */
 :root {
-  --bg: #f4f4f1;
-  --panel: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --grid: #e6e5df;
-  --axis: #c3c2b7;
-  --hair: rgba(11, 11, 11, 0.10);
-  --wash: rgba(11, 11, 11, 0.04);
-  --n1: #2a78d6;
-  --n2: #eb6834;
+  --bg: #ebdcc6;
+  --panel: #f7efe3;
+  --ink: #2f2219;
+  --ink-2: #4a3527;
+  --muted: #8a6b52;
+  --grid: #e8dac6;
+  --axis: #cdb79a;
+  --hair: rgba(47, 34, 25, 0.14);
+  --wash: rgba(74, 53, 39, 0.06);
+  --n1: #dd6f38;
+  --n2: #a12eb0;
   --n3: #1baf7a;
-  --btn: #0b0b0b;
-  --btn-ink: #fcfcfb;
-  --focus: #2a78d6;
-  --warn-bg: #fbefd2;
+  --btn: #2f2219;
+  --btn-ink: #f7efe3;
+  --focus: #a12eb0;
+  --link: #8d2fc4;
+  --warn-bg: #f6e0b8;
   --warn-ink: #6b4500;
-  --font-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --good: #1d7a3e;
+  --band: #3b2c22;
+  --on-band: #f7efe3;
+  --font-display: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius: 10px;
+  --radius: 12px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f0f0e; --panel: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8e8d86;
-    --grid: #2a2a28; --axis: #3d3d3a; --hair: rgba(255, 255, 255, 0.10); --wash: rgba(255, 255, 255, 0.05);
-    --n1: #3987e5; --n2: #d95926; --n3: #199e70;
-    --btn: #f0efec; --btn-ink: #1a1a19; --focus: #6da7ec; --warn-bg: #3a2e12; --warn-ink: #f3c766;
+    --bg: #1a130e; --panel: #2a1f17; --ink: #ebdcc6; --ink-2: #cdb99c; --muted: #a08670;
+    --grid: #3b2c22; --axis: #4a3527; --hair: rgba(235, 220, 198, 0.12); --wash: rgba(235, 220, 198, 0.05);
+    --n1: #d95926; --n2: #c25bd0; --n3: #199e70;
+    --btn: #ebdcc6; --btn-ink: #2a1f17; --focus: #c25bd0; --link: #c98af0; --warn-bg: #3a2e12; --warn-ink: #f3c766; --good: #4cc27a; --band: #4a3527; --on-band: #f7efe3;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f0f0e; --panel: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8e8d86;
-  --grid: #2a2a28; --axis: #3d3d3a; --hair: rgba(255, 255, 255, 0.10); --wash: rgba(255, 255, 255, 0.05);
-  --n1: #3987e5; --n2: #d95926; --n3: #199e70;
-  --btn: #f0efec; --btn-ink: #1a1a19; --focus: #6da7ec; --warn-bg: #3a2e12; --warn-ink: #f3c766;
+  --bg: #1a130e; --panel: #2a1f17; --ink: #ebdcc6; --ink-2: #cdb99c; --muted: #a08670;
+  --grid: #3b2c22; --axis: #4a3527; --hair: rgba(235, 220, 198, 0.12); --wash: rgba(235, 220, 198, 0.05);
+  --n1: #d95926; --n2: #c25bd0; --n3: #199e70;
+  --btn: #ebdcc6; --btn-ink: #2a1f17; --focus: #c25bd0; --link: #c98af0; --warn-bg: #3a2e12; --warn-ink: #f3c766; --good: #4cc27a; --band: #4a3527; --on-band: #f7efe3;
   color-scheme: dark;
 }
 
@@ -72,23 +77,22 @@ body {
 }
 
 /* Header */
-header { display: grid; gap: 10px; }
+header { display: grid; gap: 8px; padding-top: 4px; }
 .title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
 h1 {
   margin: 0;
-  font: 600 clamp(28px, 3.4vw, 40px)/1.05 var(--font-display);
+  font: 800 clamp(30px, 3.6vw, 44px)/1.05 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.lede { margin: 0; max-width: 68ch; color: var(--ink-2); font-size: 16px; }
+.lede { margin: 0; max-width: 68ch; font-size: 17px; color: var(--ink-2); }
 .equation {
   display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: baseline;
   font: 400 15px/1.6 var(--font-mono);
-  color: var(--ink);
 }
 .equation i { font-style: italic; font-family: var(--font-body); }
 .equation sub { font-size: 0.72em; }
-.equation .key { color: var(--ink-2); font-family: var(--font-body); font-size: 13.5px; }
+.equation .key { color: var(--muted); font-family: var(--font-body); font-size: 14px; }
 
 /* Main grid */
 .workspace {
@@ -97,7 +101,7 @@ h1 {
   gap: 18px;
   align-items: start;
 }
-.stage { display: grid; gap: 14px; min-width: 0; }
+.stage { display: grid; gap: 14px; min-width: 0; position: sticky; top: max(12px, env(safe-area-inset-top, 0px)); }
 .stage-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 
 .card {
@@ -108,29 +112,22 @@ h1 {
 }
 .figure { padding: 14px 14px 8px; display: grid; gap: 6px; }
 .fig-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
-.fig-title { margin: 0; font: 600 15px/1.3 var(--font-display); letter-spacing: 0.005em; }
+.fig-title { margin: 0; font: 700 15.5px/1.3 var(--font-display); letter-spacing: 0.005em; }
 .fig-note { color: var(--muted); font-size: 12.5px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .legend svg { overflow: visible; }
 
 .plot { position: relative; width: 100%; touch-action: none; }
-.plot.main { aspect-ratio: 16 / 8.6; min-height: 280px; max-height: 560px; }
-.plot.small { aspect-ratio: 4 / 2.9; min-height: 220px; max-height: 330px; }
+/* Chart heights follow the viewport so the pinned chart column fits on screen while the steps scroll. */
+.plot.main { height: clamp(250px, 44vh, 520px); }
+.plot.small { height: clamp(160px, 25vh, 300px); }
 .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; user-select: none; -webkit-user-select: none; }
 .plot text { font: 400 11.5px var(--font-mono); fill: var(--muted); font-variant-numeric: tabular-nums; }
 .plot .axis-label { font: 500 12px var(--font-body); fill: var(--ink-2); }
 .gridline { stroke: var(--grid); stroke-width: 1; }
 .zeroline { stroke: var(--axis); stroke-width: 1; }
 
-.handle { cursor: grab; outline: none; }
-.handle .ring { fill: var(--panel); stroke: var(--ink); stroke-width: 2; transition: r 120ms ease; }
-.handle .hit { fill: transparent; }
-.handle:hover .ring, .handle.dragging .ring { r: 8; }
-.handle:focus-visible .ring { stroke: var(--focus); stroke-width: 3; r: 8; }
-.handle.dragging { cursor: grabbing; }
-.handle.locked { cursor: default; }
-.handle.locked .ring { stroke: var(--muted); }
 
 .tooltip {
   position: absolute; pointer-events: none; z-index: 5;
@@ -147,14 +144,29 @@ h1 {
 
 /* Controls */
 .rail { display: grid; gap: 14px; min-width: 0; }
-.optbar { gap: 10px; }
-.optbar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
-.opt-sliders { display: grid; grid-template-columns: repeat(2, minmax(220px, 300px)); gap: 6px 24px; flex: 1 1 460px; min-width: 0; }
-.optbar .status { min-height: 1.5em; }
+.opt-sliders { display: grid; gap: 8px; }
+.step-head { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
+.step-num {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--band); color: var(--on-band); font: 800 17px var(--font-display);
+}
+.panel .step-head h2 { margin: 2px 0 2px; font: 800 19px/1.25 var(--font-display); color: var(--ink); letter-spacing: 0; text-transform: none; }
+.step-head p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.btn.small { padding: 5px 11px; font-size: 13.5px; margin-left: auto; }
+.blurb {
+  padding: 18px 18px 16px; display: grid; gap: 8px;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box, var(--band) border-box;
+  border: 2px solid transparent;
+}
+.blurb h2 { margin: 0; font: 800 17px/1.3 var(--font-display); }
+.blurb p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.blurb b { color: var(--ink); }
+.goal { margin: -4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.goal.reached { color: var(--good); font-weight: 700; }
 .panel { padding: 16px; display: grid; gap: 12px; }
 .panel h2 {
   margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  font: 600 13px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2);
+  font: 700 13px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2);
 }
 .panel h2 .hint { text-transform: none; letter-spacing: 0; font: 400 12.5px var(--font-body); color: var(--muted); }
 .row-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -187,7 +199,7 @@ input[type="number"]:disabled { opacity: 0.55; }
 
 .neuron { display: grid; gap: 8px; padding: 10px 12px 12px; border-radius: 8px; background: var(--wash); }
 .neuron-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.neuron-name { display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--font-display); }
+.neuron-name { display: inline-flex; align-items: center; gap: 8px; font: 700 14.5px var(--font-display); }
 .neuron-name .sw { width: 18px; height: 4px; border-radius: 2px; }
 .chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .chip {
@@ -208,7 +220,7 @@ input[type="number"]:disabled { opacity: 0.55; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .progress { height: 6px; border-radius: 999px; background: var(--wash); border: 1px solid var(--hair); overflow: hidden; }
-.progress > div { height: 100%; width: 0%; background: var(--ink); transition: width 80ms linear; }
+.progress > div { height: 100%; width: 0%; background: var(--band); transition: width 80ms linear; }
 
 .status { margin: 0; font-size: 13.5px; color: var(--ink-2); min-height: 2.9em; }
 .metric { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
@@ -218,27 +230,30 @@ input[type="number"]:disabled { opacity: 0.55; }
 /* Notes */
 .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .notes .card { padding: 18px 20px; }
-.notes h2 { margin: 0 0 8px; font: 600 17px/1.3 var(--font-display); }
+.notes h2 { margin: 0 0 8px; font: 700 18px/1.3 var(--font-display); }
 .notes p, .notes li { color: var(--ink-2); max-width: 68ch; }
 .notes p { margin: 0 0 10px; }
 .notes ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .notes b { color: var(--ink); font-weight: 600; }
+.credit { text-align: center; color: var(--muted); font-size: 13px; padding-top: 6px; }
 .notes code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
-a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--muted); }
-a:hover { text-decoration-color: var(--ink); }
+a { color: var(--link); text-underline-offset: 3px; text-decoration-color: currentColor; }
+a:hover { text-decoration-thickness: 2px; }
 
 @media (max-width: 1000px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
+  .stage { position: static; }
+  .plot.main { height: auto; aspect-ratio: 16 / 9; min-height: 240px; }
+  .plot.small { height: auto; aspect-ratio: 4 / 3; min-height: 200px; }
   .notes { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .stage-lower { grid-template-columns: minmax(0, 1fr); }
-  .opt-sliders { grid-template-columns: minmax(0, 1fr); flex-basis: 100%; }
   .plot.main { aspect-ratio: 4 / 3.4; }
   .equation { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .progress > div, .handle .ring { transition: none; }
+  .progress > div { transition: none; }
 }
 </style>
 </head>
@@ -248,7 +263,7 @@ a:hover { text-decoration-color: var(--ink); }
     <div class="title-row">
       <h1>ReLU Playground</h1>
     </div>
-    <p class="lede">Drag the ringed vertices to build a piecewise-linear target. Fit it by hand with a small ReLU network, then let gradient descent (Adam) take over from your values.</p>
+    <p class="lede">Fit a tiny neural network by hand, then let an optimizer do it for you.</p>
     <div class="equation" aria-label="Model equations">
       <span><i>h</i><sub>j</sub>(<i>x</i>) = max(0, <i>a</i><sub>j</sub><i>x</i> + <i>b</i><sub>j</sub>)</span>
       <span><i>ŷ</i>(<i>x</i>) = <i>c</i> + Σ<sub>j</sub> <i>v</i><sub>j</sub> <i>h</i><sub>j</sub>(<i>x</i>)</span>
@@ -260,23 +275,11 @@ a:hover { text-decoration-color: var(--ink); }
     <section class="stage" aria-label="Charts">
       <div class="card figure">
         <div class="fig-head">
-          <h3 class="fig-title">Target and network prediction</h3>
+          <h3 class="fig-title">Data and network prediction</h3>
           <div class="legend" id="legend-main"></div>
         </div>
         <div class="plot main" id="plot-main"></div>
       </div>
-      <section class="card panel optbar" aria-labelledby="h-opt">
-        <h2 id="h-opt">Optimizer <span class="hint">full-batch Adam on the sample MSE, starting from the sliders</span></h2>
-        <div class="optbar-row">
-          <div id="opt-sliders" class="opt-sliders"></div>
-          <div class="row-inline">
-            <button class="btn primary" id="btn-run" type="button">Optimize from sliders</button>
-            <button class="btn" id="btn-stop" type="button" disabled>Stop</button>
-          </div>
-        </div>
-        <div class="progress" role="progressbar" aria-label="Training progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><div></div></div>
-        <p class="status" id="status" aria-live="polite">Ready. Move the vertices, try a fit by hand, then optimize.</p>
-      </section>
       <div class="stage-lower">
         <div class="card figure">
           <div class="fig-head">
@@ -295,53 +298,70 @@ a:hover { text-decoration-color: var(--ink); }
       </div>
     </section>
 
-    <aside class="rail" aria-label="Controls">
-      <section class="card panel" aria-labelledby="h-target">
-        <h2 id="h-target">Target <span class="hint">drag vertices on the chart</span></h2>
-        <div class="row-inline">
-          <span class="label" id="lbl-pieces">Pieces</span>
-          <div class="seg" role="group" aria-labelledby="lbl-pieces" id="seg-pieces"></div>
+    <aside class="rail" aria-label="Steps">
+      <section class="card panel step" aria-labelledby="h-step1">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">1</span>
+          <div>
+            <h2 id="h-step1">Fit it by hand</h2>
+            <p>Move the sliders until the line follows the data. Each neuron adds one bend.</p>
+          </div>
         </div>
-        <div id="target-sliders" style="display:grid;gap:8px"></div>
-        <div class="row-inline">
-          <span class="label">Seed <span class="mono" id="seed-readout">7</span></span>
-          <button class="btn" id="btn-scatter" type="button">New scatter</button>
-        </div>
-      </section>
-
-      <section class="card panel" aria-labelledby="h-net">
-        <h2 id="h-net">Network <span class="hint">fit by hand</span></h2>
         <div class="row-inline">
           <span class="label" id="lbl-neurons">Hidden neurons</span>
           <div class="seg" role="group" aria-labelledby="lbl-neurons" id="seg-neurons"></div>
+          <button class="btn small" id="btn-new-data" type="button">New data</button>
         </div>
         <div id="neurons" style="display:grid;gap:10px"></div>
         <div id="bias-slider"></div>
         <div class="metric"><span class="k">Sample MSE</span><span class="v" id="mse-readout">0.00000</span></div>
+        <p class="goal" id="goal" aria-live="polite"></p>
         <div class="row-inline"><button class="btn" id="btn-reset" type="button">Reset parameters</button></div>
       </section>
 
+      <section class="card blurb" aria-labelledby="h-blurb">
+        <h2 id="h-blurb">You just trained a neural network</h2>
+        <p>If your line follows the data, congratulations: you trained your first neural network by hand, tuning <b><span class="param-count">10</span> parameters</b>.</p>
+        <p>Real networks have millions, billions, even trillions of parameters. Nobody tunes those by hand. Instead we automate the tuning with <b>optimization</b>: measure how the loss changes with each parameter, then nudge every parameter downhill, over and over.</p>
+      </section>
+
+      <section class="card panel step" aria-labelledby="h-step2">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">2</span>
+          <div>
+            <h2 id="h-step2">Let the optimizer do it</h2>
+            <p>Adam adjusts all <span class="param-count">10</span> parameters at once, starting from your slider values. Watch the line and the loss.</p>
+          </div>
+        </div>
+        <div id="opt-sliders" class="opt-sliders"></div>
+        <div class="row-inline">
+          <button class="btn primary" id="btn-run" type="button">Optimize from sliders</button>
+          <button class="btn" id="btn-stop" type="button" disabled>Stop</button>
+        </div>
+        <div class="progress" role="progressbar" aria-label="Training progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><div></div></div>
+        <p class="status" id="status" aria-live="polite">Ready when you are.</p>
+      </section>
     </aside>
   </div>
 
   <section class="notes" aria-label="Notes">
     <div class="card">
       <h2>How to read it</h2>
-      <p>Each hidden neuron is a hinge: zero on one side of <span class="mono">x = −b/a</span> and a straight line on the other. The colored curves in the contributions chart are those hinges scaled by <span class="mono">v</span>. Adding them up and adding <span class="mono">c</span> gives the heavy prediction line, so <b>every bend in the prediction comes from one neuron</b>. The colored dots on the prediction mark where each bend happens.</p>
-      <p>With <span class="mono">m</span> neurons there are at most <span class="mono">m</span> bends. The reset values put one hinge outside the plotted interval so it supplies the first slope. With the right parameters, two neurons can match any two-piece target here and three can match any three-piece target. That is a small worked example, not a proof of universal approximation.</p>
-      <p>The optimizer only sees the grey samples. It runs full-batch Adam starting from your slider values, keeps the lowest-loss parameters it visits, and writes them back to the sliders. The dotted line shows the prediction before the run. This is the same model as the <a href="https://www.desmos.com/calculator/di0ch6ibft" target="_blank" rel="noopener">Desmos ReLU demo</a>.</p>
+      <p>Each neuron is a hinge at <span class="mono">x = −b/a</span>. The colored curves are the hinges scaled by <span class="mono">v</span>; their sum plus <span class="mono">c</span> is the prediction. <b>Each bend in the prediction comes from one neuron</b> (colored dots).</p>
+      <p>The data follows three straight pieces. Three neurons can match it; two can't, so one corner gets cut.</p>
+      <p>The optimizer sees only the grey samples, starts from your sliders, and keeps the best parameters it finds. Same model as the <a href="https://www.desmos.com/calculator/di0ch6ibft" target="_blank" rel="noopener">Desmos demo</a>.</p>
     </div>
     <div class="card">
-      <h2>Experiments to try</h2>
+      <h2>Things to try</h2>
       <ol>
-        <li><b>Two pieces, two neurons.</b> Fit by hand first, then optimize. Which sliders move a bend, and which change a slope?</li>
-        <li><b>Too little capacity.</b> Switch to three pieces but keep two neurons. The network can only bend twice, so one corner of the target gets cut.</li>
-        <li><b>Noise and loss.</b> Set noise to 0, reset, and optimize; then try σ = 0.3. With noise the sample MSE can't reach zero, and a lower sample MSE doesn't always mean a closer match to the dashed target.</li>
-        <li><b>Dead neurons.</b> Make one neuron's <span class="mono">b</span> very negative so it is zero on every sample (its card is marked inactive). Optimize and watch it stay flat: a ReLU that is off everywhere gets no gradient.</li>
-        <li><b>Keep going.</b> After a run, nudge a parameter, lower the learning rate, and optimize again. Each run starts a fresh Adam optimizer from the current values.</li>
+        <li>Fit the data by hand. Which sliders move a bend, and which change a slope?</li>
+        <li>Optimize with 3 neurons, then with 2. Which corner does the smaller network give up?</li>
+        <li>The data is noisy. Why does the MSE stop around 0.014 instead of reaching zero?</li>
+        <li>Make one <span class="mono">b</span> very negative so its neuron is inactive. Does training bring it back?</li>
       </ol>
     </div>
   </section>
+  <footer class="credit"><a href="https://dev-ved30.github.io/" target="_blank" rel="noopener">Ved Shah</a> · Brown AI Winter School 2027</footer>
 </div>
 
 <script>
@@ -349,32 +369,30 @@ a:hover { text-decoration-color: var(--ink); }
   'use strict';
 
   // ---------- Model state ----------
-  const VERTICES = {
-    2: [[-1, 0.7], [0, -0.6], [1, 0.5]],
-    3: [[-1, 0.7], [-0.35, -0.6], [0.35, 0.5], [1, -0.2]],
-  };
+  const VERTICES = [[-1, 0.7], [-0.35, -0.6], [0.35, 0.5], [1, -0.2]];
   // One hinge starts outside [-1, 1] to supply the initial slope; the rest start inside. No neuron starts dead.
+  // a and b are scaled by 5 (v by 1/5): the same starting curve, but hinges move slowly enough that Adam
+  // fit 149 of 150 random three-piece datasets in testing, versus 99 of 150 with unit weights.
   const INIT = {
-    2: { a: [1, 1], b: [1.2, 0], v: [-0.25, 0.5], c: 0 },
-    3: { a: [1, 1, 1], b: [1.2, 0.3, -0.3], v: [-0.25, 0.5, -0.35], c: 0 },
+    2: { a: [5, 5], b: [6, 0], v: [-0.05, 0.1], c: 0 },
+    3: { a: [5, 5, 5], b: [6, 1.5, -1.5], v: [-0.05, 0.1, -0.07], c: 0 },
   };
-  const PARAM_RANGE = 6;
+  const PARAM_RANGE = 8;
+  const HAND_GOAL = 0.04;   // reachable by hand with three neurons; the noise floor is about 0.014
   const Y_DOMAIN = [-2, 2];
   const GRID = Array.from({ length: 301 }, (_, i) => -1 + (2 * i) / 300);
 
   const S = {
-    pieces: 3,
-    vertices: VERTICES[3].map(p => p.slice()),
+    vertices: VERTICES.map(p => p.slice()),
     noise: 0.12,
     count: 100,
     seed: 7,
     m: 3,
     p: clone(INIT[3]),
-    steps: 2000,
-    lrExp: -1.7,           // learning rate = 10^lrExp (0.02)
+    steps: 1500,
+    lrExp: -2.5,           // learning rate = 10^lrExp (about 0.0032): slow enough to watch the fit form
     running: false,
     stopRequested: false,
-    before: null,          // prediction on GRID before the last run
     history: [],           // [step, loss]
     best: null,            // {step, loss}
   };
@@ -412,7 +430,17 @@ a:hover { text-decoration-color: var(--ink); }
     }
     return V[V.length - 1][1];
   }
-  // Moving a vertex or changing σ keeps the same random draws; only the seed or sample count resamples.
+  // A random continuous three-piece function on [-1, 1] with clearly visible bends.
+  function randomVertices() {
+    for (let tries = 0; tries < 200; tries++) {
+      const xs = [-1, -0.65 + 0.5 * Math.random(), 0.15 + 0.5 * Math.random(), 1];
+      const ys = xs.map(() => -0.9 + 1.8 * Math.random());
+      const slope = k => (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]);
+      if (Math.abs(slope(1) - slope(0)) >= 1.2 && Math.abs(slope(2) - slope(1)) >= 1.2 &&
+          Math.max(...ys) - Math.min(...ys) >= 0.8) return xs.map((x, k) => [x, ys[k]]);
+    }
+    return VERTICES.map(p => p.slice());
+  }
   function buildSamples() {
     X = U.map(u => -1 + 2 * u);
     Y = X.map((x, i) => targetAt(x) + S.noise * Z[i]);
@@ -584,10 +612,8 @@ a:hover { text-decoration-color: var(--ink); }
   }
   function renderLegends() {
     document.getElementById('legend-main').innerHTML =
-      `<span>${legendLine('', { dot: true })}Noisy samples</span>` +
-      `<span>${legendLine('var(--ink-2)', { dash: '6 4', width: 1.6 })}Target</span>` +
-      `<span>${legendLine('var(--ink)', { width: 3.2 })}Network prediction</span>` +
-      (S.before ? `<span>${legendLine('var(--muted)', { dash: '1.5 4', width: 2 })}Before optimizing</span>` : '');
+      `<span>${legendLine('', { dot: true })}Data</span>` +
+      `<span>${legendLine('var(--ink)', { width: 3.2 })}Network prediction</span>`;
     let html = '';
     for (let j = 0; j < S.m; j++) html += `<span>${legendLine(neuronVar(j), { width: 2.4 })}Neuron ${j + 1}</span>`;
     html += `<span>${legendLine('var(--ink-2)', { dash: '6 4', width: 1.6 })}Output bias c</span>`;
@@ -597,81 +623,18 @@ a:hover { text-decoration-color: var(--ink); }
       `<span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/></svg>Best kept</span>`;
   }
 
-  // ---------- Main chart: samples, target, prediction, draggable vertices ----------
+  // ---------- Main chart: samples and prediction ----------
   const main = makeFrame(document.getElementById('plot-main'), { xLabel: 'x', yLabel: 'y' });
   const mainLayers = {
     samples: svgEl('g', {}, main.gData),
-    target: svgEl('path', { fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' }, main.gData),
-    before: svgEl('path', { fill: 'none', stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-dasharray': '1.5 4', 'stroke-linecap': 'round' }, main.gData),
     pred: svgEl('path', { fill: 'none', stroke: 'var(--ink)', 'stroke-width': 3.2, 'stroke-linejoin': 'round' }, main.gData),
     kinks: svgEl('g', {}, main.gData),
-    handles: svgEl('g', {}, main.gTop),
   };
   const mainHover = {
     line: svgEl('line', { stroke: 'var(--axis)', 'stroke-width': 1 }, main.gHover),
-    tdot: svgEl('circle', { r: 4, fill: 'var(--panel)', stroke: 'var(--ink-2)', 'stroke-width': 2 }, main.gHover),
     pdot: svgEl('circle', { r: 4.5, fill: 'var(--ink)', stroke: 'var(--panel)', 'stroke-width': 2 }, main.gHover),
   };
   let sampleKey = '';
-  let handleEls = [];
-
-  function buildHandles() {
-    mainLayers.handles.textContent = '';
-    handleEls = S.vertices.map((_, k) => {
-      const g = svgEl('g', { class: 'handle', tabindex: 0, role: 'button', 'aria-roledescription': 'draggable vertex' }, mainLayers.handles);
-      svgEl('circle', { class: 'hit', r: 16 }, g);
-      svgEl('circle', { class: 'ring', r: 6 }, g);
-      attachDrag(g, k);
-      return g;
-    });
-  }
-  function vertexLimits(k) {
-    const V = S.vertices, last = V.length - 1, gap = 0.08;
-    if (k === 0) return [-1, -1];
-    if (k === last) return [1, 1];
-    return [Math.max(-0.92, V[k - 1][0] + gap), Math.min(0.92, V[k + 1][0] - gap)];
-  }
-  function moveVertex(k, x, y) {
-    const [lo, hi] = vertexLimits(k);
-    S.vertices[k][0] = Math.min(hi, Math.max(lo, x));
-    S.vertices[k][1] = Math.min(1.6, Math.max(-1.6, y));
-    buildSamples();
-    dataChanged('Target moved. The scatter keeps its random draws; model parameters are unchanged.');
-  }
-  function attachDrag(g, k) {
-    let dragging = false;
-    g.addEventListener('pointerdown', ev => {
-      if (S.running) return;
-      ev.preventDefault();
-      dragging = true;
-      g.classList.add('dragging');
-      g.setPointerCapture(ev.pointerId);
-      hideHover(main);
-      g.focus({ preventScroll: true });
-    });
-    g.addEventListener('pointermove', ev => {
-      if (!dragging) return;
-      const { px, py } = pointerData(main, ev);
-      moveVertex(k, main.xInv(px), main.yInv(py));
-    });
-    const end = ev => {
-      if (!dragging) return;
-      dragging = false;
-      g.classList.remove('dragging');
-      try { g.releasePointerCapture(ev.pointerId); } catch (_) { /* already released */ }
-    };
-    g.addEventListener('pointerup', end);
-    g.addEventListener('pointercancel', end);
-    g.addEventListener('keydown', ev => {
-      if (S.running) return;
-      const step = ev.shiftKey ? 0.1 : 0.02;
-      const [x, y] = S.vertices[k];
-      const moves = { ArrowUp: [0, step], ArrowDown: [0, -step], ArrowLeft: [-step, 0], ArrowRight: [step, 0] };
-      if (!moves[ev.key]) return;
-      ev.preventDefault();
-      moveVertex(k, x + moves[ev.key][0], y + moves[ev.key][1]);
-    });
-  }
 
   function renderMain() {
     const F = main;
@@ -688,14 +651,6 @@ a:hover { text-decoration-color: var(--ink); }
         c.setAttribute('cy', F.y(Y[i]).toFixed(1));
       }
     }
-    const V = S.vertices;
-    mainLayers.target.setAttribute('d', pathFrom(V.map(v => v[0]), V.map(v => v[1]), F));
-    if (S.before) {
-      mainLayers.before.setAttribute('d', pathFrom(GRID, S.before, F));
-      mainLayers.before.removeAttribute('visibility');
-    } else {
-      mainLayers.before.setAttribute('visibility', 'hidden');
-    }
     mainLayers.pred.setAttribute('d', pathFrom(GRID, GRID.map(x => predictAt(x, S.p)), F));
 
     // A colored dot marks each bend in the prediction (the hinge x = -b/a of one neuron).
@@ -709,31 +664,19 @@ a:hover { text-decoration-color: var(--ink); }
       svgEl('circle', { cx: F.x(hx), cy: F.y(predictAt(hx, S.p)), r: 5, fill: neuronVar(j), stroke: 'var(--panel)', 'stroke-width': 2 }, kinks);
     }
 
-    if (handleEls.length !== V.length) buildHandles();
-    handleEls.forEach((g, k) => {
-      g.setAttribute('transform', `translate(${F.x(V[k][0]).toFixed(1)},${F.y(V[k][1]).toFixed(1)})`);
-      const endpoint = k === 0 || k === V.length - 1;
-      g.setAttribute('aria-label', `Vertex ${k + 1}: x ${fmt(V[k][0])}, y ${fmt(V[k][1])}. ` +
-        (endpoint ? 'Arrow up and down move it vertically.' : 'Arrow keys move it.'));
-      g.classList.toggle('locked', S.running);
-    });
   }
   main.svg.addEventListener('pointermove', ev => {
-    if (ev.target.closest && ev.target.closest('.handle')) { hideHover(main); return; }
-    if (document.querySelector('.handle.dragging')) return;
     const F = main, { px, py } = pointerData(F, ev);
     if (px < F.box.x0 || px > F.box.x1 || py < F.box.y1 || py > F.box.y0) { hideHover(F); return; }
     const x = Math.max(-1, Math.min(1, F.xInv(px)));
-    const t = targetAt(x), p = predictAt(x, S.p);
+    const p = predictAt(x, S.p);
     const X0 = F.x(x);
     mainHover.line.setAttribute('x1', X0); mainHover.line.setAttribute('x2', X0);
     mainHover.line.setAttribute('y1', F.box.y1); mainHover.line.setAttribute('y2', F.box.y0);
-    mainHover.tdot.setAttribute('cx', X0); mainHover.tdot.setAttribute('cy', F.y(t));
     mainHover.pdot.setAttribute('cx', X0); mainHover.pdot.setAttribute('cy', F.y(p));
     F.gHover.setAttribute('visibility', 'visible');
-    placeTip(F, X0, Math.min(F.y(t), F.y(p)),
+    placeTip(F, X0, F.y(p),
       `<div class="row"><span class="k">x</span><span>${fmt(x)}</span></div>` +
-      `<div class="row"><span class="k">target</span><span>${fmt(t, 3)}</span></div>` +
       `<div class="row"><span class="k">prediction</span><span>${fmt(p, 3)}</span></div>`);
   });
   main.svg.addEventListener('pointerleave', () => hideHover(main));
@@ -920,28 +863,23 @@ a:hover { text-decoration-color: var(--ink); }
     return { sync };
   }
 
-  makeSeg(document.getElementById('seg-pieces'), [2, 3], () => S.pieces, v => {
-    S.pieces = v;
-    S.vertices = VERTICES[v].map(p => p.slice());
-    buildSamples();
-    dataChanged(`Target now has ${v} pieces.`);
+  makeSeg(document.getElementById('seg-neurons'), [2, 3], () => S.m, v => {
+    S.m = v;
+    S.p = clone(INIT[v]);
+    contribRange = [-1, 1];
+    buildParamControls();
+    clearRun();
+    setStatus(`${v} neurons; parameters reset.`);
+    schedule();
   });
 
-  const tgt = document.getElementById('target-sliders');
-  const noiseSlider = makeSlider(tgt, {
-    id: 'noise', label: 'Noise σ', wide: true, min: 0, max: 0.6, step: 0.01, number: false,
-    get: () => S.noise, set: v => { S.noise = v; buildSamples(); dataChanged('Noise changed. The scatter keeps its random draws.'); },
-  });
-  const countSlider = makeSlider(tgt, {
-    id: 'count', label: 'Samples', wide: true, min: 20, max: 300, step: 10, number: false, display: v => String(v),
-    get: () => S.count, set: v => { S.count = v; drawRandom(); dataChanged('Sample count changed; new scatter drawn.'); },
-  });
-  const scatterBtn = document.getElementById('btn-scatter');
-  controls.push(scatterBtn);
-  scatterBtn.addEventListener('click', () => {
+  const newDataBtn = document.getElementById('btn-new-data');
+  controls.push(newDataBtn);
+  newDataBtn.addEventListener('click', () => {
+    S.vertices = randomVertices();
     S.seed = (S.seed + 1) % 100000;
     drawRandom();
-    dataChanged(`New scatter drawn with seed ${S.seed}.`);
+    dataChanged('New data generated.');
   });
 
   // Parameters
@@ -990,16 +928,6 @@ a:hover { text-decoration-color: var(--ink); }
     }
   }
 
-  makeSeg(document.getElementById('seg-neurons'), [2, 3], () => S.m, v => {
-    S.m = v;
-    S.p = clone(INIT[v]);
-    contribRange = [-1, 1];
-    buildParamControls();
-    clearRun();
-    setStatus(`Network now has ${v} hidden neurons; parameters reset.`);
-    schedule();
-  });
-
   const resetBtn = document.getElementById('btn-reset');
   controls.push(resetBtn);
   resetBtn.addEventListener('click', () => {
@@ -1007,7 +935,7 @@ a:hover { text-decoration-color: var(--ink); }
     contribRange = [-1, 1];
     buildParamControls();
     clearRun();
-    setStatus('Parameters reset. Every neuron starts active.');
+    setStatus('Parameters reset.');
     schedule();
   });
 
@@ -1021,7 +949,7 @@ a:hover { text-decoration-color: var(--ink); }
     display: v => { const lr = Math.pow(10, v); return lr >= 0.01 ? lr.toFixed(3) : lr.toFixed(4); },
     get: () => S.lrExp, set: v => { S.lrExp = v; lrSlider.sync(); },
   });
-  for (const s of [noiseSlider, countSlider, stepsSlider]) s.range.addEventListener('input', () => s.sync());
+  stepsSlider.range.addEventListener('input', () => stepsSlider.sync());
 
   const runBtn = document.getElementById('btn-run');
   const stopBtn = document.getElementById('btn-stop');
@@ -1036,7 +964,6 @@ a:hover { text-decoration-color: var(--ink); }
     progress.setAttribute('aria-valuenow', Math.round(100 * frac));
   }
   function clearRun() {
-    S.before = null;
     S.history = [];
     S.best = null;
     setProgress(0);
@@ -1049,8 +976,8 @@ a:hover { text-decoration-color: var(--ink); }
   }
   function paramsChanged() {
     if (S.running) return;
-    if (S.before || S.history.length) clearRun();
-    setStatus('Fitting by hand. Optimizing will start from these values.');
+    if (S.history.length) clearRun();
+    setStatus('Fitting by hand.');
     schedule();
   }
   function lock(on) {
@@ -1090,7 +1017,6 @@ a:hover { text-decoration-color: var(--ink); }
   function startRun() {
     if (S.running) return;
     const m = S.m, th = pack(S.p);
-    S.before = GRID.map(x => predictAt(x, S.p));
     const start = mse(S.p);
     S.history = [[0, start]];
     S.best = { step: 0, loss: start, th: th.slice() };
@@ -1098,7 +1024,7 @@ a:hover { text-decoration-color: var(--ink); }
       m, th, t: 0, start,
       g: new Float64Array(th.length), mt: new Float64Array(th.length), vt: new Float64Array(th.length),
       lr: Math.pow(10, S.lrExp), total: S.steps,
-      perFrame: Math.max(1, Math.ceil(S.steps / 130)),   // about two seconds of animation at 60 fps
+      perFrame: Math.max(1, Math.ceil(S.steps / 240)),   // about four seconds of animation at 60 fps
     };
     S.running = true;
     S.stopRequested = false;
@@ -1145,8 +1071,8 @@ a:hover { text-decoration-color: var(--ink); }
     S.running = false;
     S.stopRequested = false;
     lock(false);
-    const summary = `MSE ${fmtLoss(R.start)} → ${fmtLoss(S.best.loss)}. The best parameters are back in the sliders.`;
-    if (how === 'failed') setStatus(`The loss blew up at step ${R.t}. Try a smaller learning rate. ${summary}`);
+    const summary = `MSE ${fmtLoss(R.start)} → ${fmtLoss(S.best.loss)}; best parameters kept.`;
+    if (how === 'failed') setStatus(`Loss diverged at step ${R.t}. Try a smaller learning rate. ${summary}`);
     else setStatus(`${how === 'stopped' ? 'Stopped' : 'Finished'} after ${R.t} steps. ${summary}`);
     run = null;
     schedule();
@@ -1172,8 +1098,13 @@ a:hover { text-decoration-color: var(--ink); }
     renderLegends();
     for (const s of paramSliders) s.sync();
     syncChips();
-    mseEl.textContent = fmtLoss(mse(S.p));
-    document.getElementById('seed-readout').textContent = S.seed;
+    const loss = mse(S.p);
+    mseEl.textContent = fmtLoss(loss);
+    const goal = document.getElementById('goal');
+    const reached = loss < HAND_GOAL;
+    goal.classList.toggle('reached', reached);
+    goal.textContent = reached ? `\u2713 Below ${HAND_GOAL.toFixed(2)}. Nice fit!` : `Goal: get the MSE below ${HAND_GOAL.toFixed(2)}.`;
+    for (const el of document.querySelectorAll('.param-count')) el.textContent = 3 * S.m + 1;
   }
   const ro = new ResizeObserver(() => { for (const F of [main, contrib, lossF]) F.resize(); sampleKey = ''; render(); });
   for (const F of [main, contrib, lossF]) ro.observe(F.host);
