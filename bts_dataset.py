@@ -1,4 +1,4 @@
-"""ZTF Bright Transient Survey (BTS) dataset for the simple ORACLE-2 Pro notebook.
+"""ZTF Bright Transient Survey (BTS) dataset for the multimodal classifier exercise (Exercise.ipynb).
 
 Each source gives the model one input per branch:
 
@@ -20,7 +20,7 @@ from astropy.coordinates import SkyCoord
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import Dataset
 
-DATA_DIR = Path(__file__).resolve().parent / "data" / "BTS_public"
+DATA_DIR = Path("/Users/vedshah/Documents/Research/NU-Miller/Projects/Hierarchical-VT/data/BTS_public")  # TODO: make this portable
 SPLIT_FILES = {
     "train": "train_PS_ZTF.parquet",
     "val": "val_PS_ZTF.parquet",
@@ -80,7 +80,7 @@ class BTSDataset(Dataset):
     """BTS sources with a light curve, context features and reference images.
 
     Args:
-        split: "train", "val" or "test".
+        split: "train", "val" or "test" (the exercise uses only "train" and "test").
         augment: Training mode. Each draw cuts the light curve at a random
             2**U(0, 11) days after the first detection, jitters the magnitudes
             by their errors, and randomly rotates and flips the image.
